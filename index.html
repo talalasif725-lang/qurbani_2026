@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qurbani System - Masjid Gulzar-e-Madina</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --primary: #b22222; --gold: #d4af37; }
+        body { background-color: #fdfaf0; font-family: 'Arial', sans-serif; text-align: right; }
+        .hero { background: var(--primary); color: white; padding: 40px 0; border-bottom: 5px solid var(--gold); text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        .card { border-radius: 15px; border: 2px solid #eee; margin-bottom: 20px; transition: 0.3s; }
+        .card:hover { box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .slot-dot { display: inline-block; width: 25px; height: 25px; border-radius: 50%; background: #ddd; margin: 4px; border: 1px solid #ccc; }
+        .paid { background: #28a745 !important; border-color: #1e7e34; box-shadow: 0 0 5px #28a745; }
+        .booked { background: #ffc107 !important; border-color: #d39e00; }
+        .cow-header { background: var(--primary); color: white; padding: 10px; border-radius: 12px 12px 0 0; font-weight: bold; }
+        .receipt-btn { background: #fff; border: 1px solid var(--primary); color: var(--primary); padding: 3px 10px; border-radius: 5px; font-weight: bold; }
+        .btn-reset { background: #333; color: white; border: none; padding: 5px 15px; border-radius: 5px; font-size: 14px; }
+        .btn-delete { color: #dc3545; cursor: pointer; background: none; border: none; font-size: 18px; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #receipt-print, #receipt-print * { visibility: visible; }
+            #receipt-print { position: absolute; left: 0; top: 0; width: 100%; border: 3px double #000; padding: 30px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="hero">
+    <h1 class="fw-bold">جامع مسجد گلزارِ مدینہ</h1>
+    <h4>اجتماعی قربانی ۲۰۲۶ - بکنگ پورٹل</h4>
+</div>
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card p-4 shadow-sm bg-white">
+                <h4 class="text-danger border-bottom pb-2">نئی بکنگ</h4>
+                <div class="mb-2 mt-3">
+                    <label>نامِ مبارک:</label>
+                    <input type="text" id="name" class="form-control" placeholder="نام لکھیں">
+                </div>
+                <div class="mb-2">
+                    <label>موبائل نمبر:</label>
+                    <input type="text" id="phone" class="form-control" placeholder="03XXXXXXXXX">
+                </div>
+                <div class="mb-4">
+                    <label>کتنے حصے؟ (1 سے 7):</label>
+                    <select id="qty" class="form-select border-danger">
+                        <option value="1">1 حصہ (33,500)</option>
+                        <option value="2">2 حصے (67,000)</option>
+                        <option value="3">3 حصے (100,500)</option>
+                        <option value="4">4 حصے (134,000)</option>
+                        <option value="5">5 حصے (167,500)</option>
+                        <option value="6">6 حصے (201,000)</option>
+                        <option value="7">پوری گائے / 7 حصے (234,500)</option>
+                    </select>
+                </div>
+                <button onclick="addBooking()" class="btn btn-danger btn-lg w-100 fw-bold">بکنگ رجسٹر کریں</button>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <h4 class="mb-3 text-center fw-bold">گائے کی صورتحال اور حصہ داران</h4>
+            <div id="cowsDisplay"></div>
+        </div>
+    </div>
+
+    <div class="text-center mt-5 mb-5">
+        <button onclick="login()" class="btn btn-outline-dark btn-sm rounded-pill px-4">ایڈمن لاگ ان </button>
+    </div>
+
+    <div id="adminArea" style="display:none;" class="card p-4 bg-white shadow mb-5">
+        <div class="d-flex justify-content-between align-items-center border-bottom pb-3">
+            <h4 class="m-0">ایڈمن ڈیش بورڈ</h4>
+            <button onclick="resetSystem()" class="btn-reset"><i class="fas fa-sync"></i> پورا ڈیٹا ری سیٹ کریں</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover text-center mt-3">
+                <thead class="table-dark">
+                    <tr>
+                        <th>نام</th>
+                        <th>حصے</th>
+                        <th>سٹیٹس</th>
+                        <th>رسید</th>
+                        <th>ایکشن</th>
+                        <th>حذف</th>
+                    </tr>
+                </thead>
+                <tbody id="adminTable"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="receipt-print" style="display:none; text-align: center; direction: rtl; font-family: 'Arial';">
+    <h1 style="color: #b22222;">جامع مسجد گلزارِ مدینہ</h1>
+    <p>ٹاؤن شپ، لاہور - 03054706716</p>
+    <hr style="border: 2px solid #000;">
+    <h2>قربانی بکنگ رسید - ۲۰۲۶</h2>
+    <div style="text-align: right; margin: 30px auto; width: 85%; font-size: 1.2rem; line-height: 1.8;">
+        <p><strong>رسید نمبر:</strong> <span id="r-id"></span></p>
+        <p><strong>نامِ حصہ دار:</strong> <span id="r-name"></span></p>
+        <p><strong>فون نمبر:</strong> <span id="r-phone"></span></p>
+        <p><strong>گائے نمبر:</strong> <span id="r-cow-num" style="background: #eee; padding: 2px 10px; border-radius: 5px;"></span></p>
+        <p><strong>حصوں کی تعداد:</strong> <span id="r-qty"></span></p>
+        <p><strong>رقم وصول شدہ:</strong> <span id="r-amount" style="font-weight: bold; border-bottom: 2px solid #000;"></span> <strong>PKR</strong></p>
+        <p><strong>تاریخ:</strong> <span id="r-date"></span></p>
+    </div>
+    <hr>
+    <p><strong>نوٹ:</strong> یہ کمپیوٹر سے تیار کردہ رسید ہے، دستخط کی ضرورت نہیں۔</p>
+</div>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('qurbani_v7_final')) || [];
+
+    function addBooking() {
+        let name = document.getElementById('name').value;
+        let phone = document.getElementById('phone').value;
+        let qty = parseInt(document.getElementById('qty').value);
+        if(!name || !phone) return alert("نام اور نمبر لکھیں!");
+        db.push({ id: Date.now(), name, phone, qty, status: 'booked', date: new Date().toLocaleDateString('ur-PK') });
+        save();
+        document.getElementById('name').value = ""; document.getElementById('phone').value = "";
+    }
+
+    function save() { 
+        localStorage.setItem('qurbani_v7_final', JSON.stringify(db)); 
+        render(); 
+    }
+
+    function login() { 
+        if(prompt("ایڈمن پاس ورڈ؟") === "talal123") { 
+            document.getElementById('adminArea').style.display='block'; 
+            window.scrollTo(0, document.body.scrollHeight); 
+        } 
+    }
+
+    function setPaid(id) { 
+        db = db.map(item => item.id === id ? {...item, status: 'paid'} : item); 
+        save(); 
+    }
+
+    function deleteBooking(id) { 
+        if(confirm("کیا آپ اس بکنگ کو حذف کرنا چاہتے ہیں؟")) { 
+            db = db.filter(item => item.id !== id); 
+            save(); 
+        } 
+    }
+
+    function resetSystem() { 
+        if(confirm("انتباہ: کیا آپ واقعی سارا ڈیٹا ختم کرنا چاہتے ہیں؟ یہ عمل واپس نہیں ہو سکے گا۔")) { 
+            db = []; 
+            save(); 
+            document.getElementById('adminArea').style.display = 'none';
+            alert("ڈیٹا ری سیٹ ہو گیا اور ایڈمن سیشن ختم کر دیا گیا۔");
+        } 
+    }
+
+    // New Function to find Cow Number for a member
+    function getCowNumber(id) {
+        let runningSum = 0;
+        for (let b of db) {
+            let start = runningSum;
+            let end = runningSum + b.qty;
+            if (b.id === id) {
+                // Calculation: which cow does this share fall into?
+                let cowNum = Math.floor(start / 7) + 1;
+                let lastCowNum = Math.floor((end - 1) / 7) + 1;
+                return (cowNum === lastCowNum) ? cowNum : `${cowNum} تا ${lastCowNum}`;
+            }
+            runningSum += b.qty;
+        }
+        return "---";
+    }
+
+    function printReceipt(id) {
+        let item = db.find(b => b.id === id);
+        document.getElementById('r-id').innerText = item.id;
+        document.getElementById('r-name').innerText = item.name;
+        document.getElementById('r-phone').innerText = item.phone;
+        document.getElementById('r-qty').innerText = item.qty;
+        document.getElementById('r-cow-num').innerText = getCowNumber(id); // Set Cow Number
+        document.getElementById('r-amount').innerText = (item.qty * 33500).toLocaleString();
+        document.getElementById('r-date').innerText = item.date;
+        document.getElementById('receipt-print').style.display = 'block';
+        window.print();
+        document.getElementById('receipt-print').style.display = 'none';
+    }
+
+    function render() {
+        let totalPaid = 0, totalBooked = 0;
+        db.forEach(b => { totalBooked += b.qty; if(b.status === 'paid') totalPaid += b.qty; });
+
+        let cowHtml = "";
+        let currentShareCount = 0;
+        let cowCount = Math.ceil(Math.max(totalBooked + 1, 7) / 7);
+
+        for(let c=1; c<=cowCount; c++) {
+            let members = [], dots = "";
+            for(let s=1; s<=7; s++) {
+                currentShareCount++;
+                let cls = (currentShareCount <= totalPaid) ? "paid" : (currentShareCount <= totalBooked ? "booked" : "");
+                dots += `<span class="slot-dot ${cls}"></span>`;
+            }
+            let runningSum = 0;
+            db.forEach(b => {
+                if(!((runningSum + b.qty) <= (c-1)*7 || runningSum >= c*7)) members.push(`${b.name} (${b.qty})`);
+                runningSum += b.qty;
+            });
+            let isFull = (totalBooked >= c*7) ? '<span class="badge bg-success float-start">مکمل</span>' : '';
+            cowHtml += `<div class="card mb-3 shadow-sm bg-white overflow-hidden"><div class="cow-header">گائے نمبر ${c} ${isFull}</div><div class="p-3"><div class="text-center mb-2">${dots}</div><div class="small"><strong>حصہ داران:</strong> ${members.join(' ، ') || 'خالی'}</div></div></div>`;
+        }
+        document.getElementById('cowsDisplay').innerHTML = cowHtml;
+
+        let tHtml = "";
+        db.forEach(b => {
+            tHtml += `<tr><td>${b.name}</td><td>${b.qty}</td><td><span class="badge ${b.status==='paid'?'bg-success':'bg-warning'}">${b.status}</span></td><td>${b.status==='paid' ? `<button onclick="printReceipt(${b.id})" class="receipt-btn">رسید</button>` : '---'}</td><td><button onclick="setPaid(${b.id})" class="btn btn-sm btn-success">Paid</button></td><td><button onclick="deleteBooking(${b.id})" class="btn-delete"><i class="fas fa-trash"></i></button></td></tr>`;
+        });
+        document.getElementById('adminTable').innerHTML = tHtml;
+    }
+    render();
+</script>
+</body>
+</html>
